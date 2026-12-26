@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7C4DFF">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<title>TradeLog — Jurnal Trading</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#0B0F14; --panel:#131922; --panel-alt:#1A222D; --border:#28323F;
+  --text:#E7EDF3; --text-dim:#8A97A6; --text-faint:#5B6675;
+  --green:#22C58B; --green-dim:#123326;
+  --red:#F0555A; --red-dim:#3A1618;
+  --amber:#F0B90B; --amber-dim:#332B08;
+  --blue:#4C8DFF;
+  --radius:3px;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; font-size:15px; line-height:1.5;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+button{font-family:inherit; cursor:pointer;}
+a{color:var(--blue);}
+::selection{background:var(--amber); color:#000;}
+:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
+
+/* ---------- topbar ---------- */
+#topbar{
+  position:sticky; top:0; z-index:40; background:var(--panel); border-bottom:1px solid var(--border);
+  padding:14px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+}
+.brand{ display:flex; align-items:baseline; gap:10px; }
+.brand .mark{ font-family:'IBM Plex Mono'; font-weight:700; font-size:19px; color:var(--amber); letter-spacing:.5px; }
+.brand .tag{ font-size:12px; color:var(--text-faint); }
+.topbar-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+.btn{
+  border:1px solid var(--border); background:var(--panel-alt); color:var(--text);
+  padding:9px 14px; border-radius:var(--radius); font-size:13.5px; font-weight:500;
+  display:inline-flex; align-items:center; gap:6px; transition:border-color .15s, background .15s;
+}
+.btn:hover{ border-color:var(--text-faint); }
+.btn-primary{ background:var(--amber); color:#141018; border-color:var(--amber); font-weight:600; }
+.btn-primary:hover{ background:#ffc820; }
+.btn-danger{ color:var(--red); }
+.btn-danger:hover{ border-color:var(--red); background:var(--red-dim); }
+.btn-sm{ padding:6px 10px; font-size:12.5px; }
+
+/* ---------- stats bar ---------- */
+#statsbar{ padding:18px 20px; display:flex; gap:14px; flex-wrap:wrap; align-items:stretch; }
+.stat-card{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:12px 16px; min-width:118px; }
+.stat-card .val{ font-family:'IBM Plex Mono'; font-size:22px; font-weight:600; }
+.stat-card .lbl{ font-size:11.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.6px; margin-top:2px; }
+.stat-card.profit .val{ color:var(--green); }
+.stat-card.loss .val{ color:var(--red); }
+#sparkWrap{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:12px 16px; flex:1; min-width:200px; display:flex; flex-direction:column; justify-content:center; }
+#sparkWrap .lbl{ font-size:11.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.6px; margin-bottom:6px; }
+
+/* ---------- filter bar ---------- */
+#filterbar{ padding:0 20px 16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+#filterbar input[type=text], #filterbar select, #filterbar input[type=date]{
+  background:var(--panel); border:1px solid var(--border); color:var(--text); padding:8px 10px;
+  border-radius:var(--radius); font-size:13.5px; font-family:inherit;
+}
+#filterbar .reset-link{ font-size:12.5px; color:var(--text-dim); background:none; border:none; text-decoration:underline; }
+
+/* ---------- entries list ---------- */
+#entriesWrap{ padding:0 20px 60px; display:flex; flex-direction:column; gap:10px; max-width:1200px; }
+.entry-card{
+  display:flex; background:var(--panel); border:1px solid var(--border); border-left:4px solid var(--text-faint);
+  border-radius:var(--radius); overflow:hidden;
+}
+.entry-card[data-result="profit"]{ border-left-color:var(--green); }
+.entry-card[data-result="loss"]{ border-left-color:var(--red); }
+.entry-card[data-result="be"]{ border-left-color:var(--amber); }
+.entry-card[data-result="open"]{ border-left-color:var(--blue); }
+.card-main{ flex:1; padding:12px 16px; min-width:0; }
+.card-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+.card-head .pair{ font-family:'IBM Plex Mono'; font-weight:700; font-size:15.5px; }
+.card-head .date{ font-size:12.5px; color:var(--text-dim); font-family:'IBM Plex Mono'; }
+.badge{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; padding:3px 7px; border-radius:2px; }
+.badge.buy{ background:var(--green-dim); color:var(--green); }
+.badge.sell{ background:var(--red-dim); color:var(--red); }
+.badge.profit{ background:var(--green-dim); color:var(--green); }
+.badge.loss{ background:var(--red-dim); color:var(--red); }
+.badge.be{ background:var(--amber-dim); color:var(--amber); }
+.badge.open{ background:#122540; color:var(--blue); }
+.card-tags{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.tag{ font-size:11.5px; color:var(--text-dim); background:var(--panel-alt); border:1px solid var(--border); padding:2px 8px; border-radius:10px; }
+.card-body{ display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+.thumbs{ display:flex; gap:4px; flex-shrink:0; }
+.thumbs .th{ width:40px; height:40px; border-radius:2px; overflow:hidden; background:var(--panel-alt); border:1px solid var(--border); }
+.thumbs .th img{ width:100%; height:100%; object-fit:cover; display:block; }
+.thumbs .th.empty{ display:flex; align-items:center; justify-content:center; color:var(--text-faint); font-size:16px; }
+.notes-preview{ font-size:13px; color:var(--text-dim); flex:1; min-width:150px; }
+.card-actions{ display:flex; flex-direction:column; border-left:1px solid var(--border); }
+.card-actions button{ flex:1; background:none; border:none; border-bottom:1px solid var(--border); color:var(--text-dim); padding:0 14px; font-size:15px; }
+.card-actions button:last-child{ border-bottom:none; }
+.card-actions button:hover{ background:var(--panel-alt); color:var(--text); }
+
+#emptyState{ text-align:center; padding:60px 20px; color:var(--text-dim); }
+#emptyState .big{ font-family:'IBM Plex Mono'; font-size:16px; color:var(--text); margin-bottom:6px; }
+
+/* ---------- modal ---------- */
+.modal-overlay{ position:fixed; inset:0; background:rgba(4,6,9,.72); z-index:100; display:none; align-items:flex-start; justify-content:center; padding:30px 16px; overflow-y:auto; }
+.modal-overlay.show{ display:flex; }
+.modal{ background:var(--panel); border:1px solid var(--border); border-radius:6px; width:100%; max-width:640px; margin:auto 0; }
+.modal-head{ display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--border); }
+.modal-head h2{ font-size:16px; font-family:'IBM Plex Mono'; }
+.modal-close{ background:none; border:none; color:var(--text-dim); font-size:20px; line-height:1; }
+.modal-close:hover{ color:var(--text); }
+.modal-body{ padding:20px; display:flex; flex-direction:column; gap:16px; }
+.field-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media(max-width:520px){ .field-row{ grid-template-columns:1fr; } }
+.field label{ display:block; font-size:12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.5px; margin-bottom:5px; }
+.field input[type=text], .field input[type=number], .field input[type=datetime-local], .field select, .field textarea{
+  width:100%; background:var(--panel-alt); border:1px solid var(--border); color:var(--text); padding:9px 10px;
+  border-radius:var(--radius); font-family:inherit; font-size:14px;
+}
+.field textarea{ resize:vertical; min-height:70px; }
+.chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.chip-input{ position:absolute; opacity:0; width:0; height:0; }
+.chip-label{ font-size:12.5px; padding:6px 11px; border:1px solid var(--border); border-radius:14px; color:var(--text-dim); background:var(--panel-alt); display:inline-block; }
+.chip-input:checked + .chip-label{ background:var(--amber); border-color:var(--amber); color:#141018; font-weight:600; }
+.chip-input:focus-visible + .chip-label{ outline:2px solid var(--amber); outline-offset:2px; }
+
+.imggrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.imgslot{ position:relative; aspect-ratio:4/3; border:1.5px dashed var(--border); border-radius:var(--radius); background:var(--panel-alt); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.imgslot input[type=file]{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+.imgslot .placeholder{ text-align:center; color:var(--text-faint); font-size:12px; padding:8px; pointer-events:none; }
+.imgslot img{ width:100%; height:100%; object-fit:cover; }
+.imgslot .rm{ position:absolute; top:4px; right:4px; background:rgba(0,0,0,.65); color:#fff; border:none; width:20px; height:20px; border-radius:50%; font-size:12px; z-index:2; }
+.imgslot .slot-label{ position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,.55); color:#fff; font-size:10px; text-align:center; padding:2px 0; pointer-events:none; letter-spacing:.4px; }
+
+.modal-footer{ padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; }
+
+/* lightbox */
+#lightbox{ position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:200; display:none; align-items:center; justify-content:center; padding:20px; }
+#lightbox.show{ display:flex; }
+#lightbox img{ max-width:100%; max-height:100%; }
+#lightbox .lb-close{ position:absolute; top:16px; right:20px; background:none; border:none; color:#fff; font-size:28px; }
+
+/* toast */
+#toast{ position:fixed; bottom:20px; right:20px; background:var(--panel-alt); border:1px solid var(--border); color:var(--text);
+  padding:12px 16px; border-radius:var(--radius); font-size:13.5px; z-index:300; opacity:0; transform:translateY(10px); transition:all .25s; }
+#toast.show{ opacity:1; transform:translateY(0); }
+
+.detail-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px 20px; font-size:14px; }
+.detail-grid dt{ color:var(--text-dim); font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; }
+.detail-grid dd{ margin-bottom:8px; }
+#cards{display:contents}
+#tabs{display:flex;gap:4px;padding:0 20px 14px}
+#tabs button{background:none;border:1px solid var(--border);color:var(--text-dim);padding:7px 14px;border-radius:var(--radius);font-size:13px}
+#tabs button.on{background:var(--amber);color:#141018;border-color:var(--amber);font-weight:600}
+.hide{display:none!important}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.chip-add{display:flex;gap:6px;margin-top:8px}.chip-add input{flex:1}
+#eqCanvas{width:100%;height:60px}
+.ana{padding:0 20px 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:1200px}
+.ana .box{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px}
+.ana h3{font-size:13px;font-family:'IBM Plex Mono';color:var(--amber);margin-bottom:6px}
+.ana table{width:100%;border-collapse:collapse;font-size:13px}
+.ana th{text-align:left;color:var(--text-dim);font-size:11px;text-transform:uppercase;font-weight:500}
+.ana td,.ana th{padding:6px 8px;border-bottom:1px solid var(--border)}
+.ana .low{opacity:.5}
+.cal{padding:0 20px 60px;max-width:760px}
+.cal-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{font-size:11px;color:var(--text-faint);text-align:center}
+.cal-day{min-height:64px;border:1px solid var(--border);border-radius:var(--radius);padding:4px 6px;font-size:11.5px;cursor:pointer;background:var(--panel)}
+.cal-day .d{color:var(--text-dim)}
+/* ===== UI polish v2 ===== */
+:root{--radius:8px;--shadow:0 6px 22px rgba(0,0,0,.4)}
+body{background:radial-gradient(900px 320px at 50% -120px,rgba(240,185,11,.09),transparent),var(--bg);-webkit-font-smoothing:antialiased}
+input,select,textarea{color-scheme:dark}
+#topbar{backdrop-filter:blur(10px);background:rgba(19,25,34,.9);padding:12px 20px}
+.brand .mark::before{content:'▲ ';font-size:.75em}
+.btn{min-height:38px;justify-content:center}
+.btn:active{transform:scale(.97)}
+details.menu{position:relative}
+details.menu>summary{list-style:none;cursor:pointer}
+details.menu>summary::-webkit-details-marker{display:none}
+.menu-pop{position:absolute;right:0;top:46px;z-index:50;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:178px;box-shadow:var(--shadow)}
+.menu-pop .btn{justify-content:flex-start;background:none;border-color:transparent}
+.menu-pop .btn:hover{background:var(--panel-alt)}
+#statsbar,#filterbar,#tabs{max-width:1240px;margin-inline:auto}
+#entriesWrap,.ana{margin-inline:auto}
+#statsbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px}
+#sparkWrap{grid-column:1/-1}
+.stat-card{border-top:3px solid var(--border);min-width:0}
+.stat-card.profit{border-top-color:var(--green)}.stat-card.loss{border-top-color:var(--red)}
+.stat-card .val{font-size:21px}
+#filterbar input,#filterbar select{min-height:38px}
+#fPair{flex:1;min-width:150px}
+.dr{display:flex;align-items:center;gap:6px;color:var(--text-faint)}
+#tabs button{border-radius:999px;padding:9px 20px;font-weight:500;cursor:pointer}
+.entry-card{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.entry-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.thumbs .th{width:52px;height:52px;border-radius:6px}
+.card-head .tag.mono{font-weight:700;font-size:12.5px}
+#emptyState{border:1.5px dashed var(--border);border-radius:var(--radius);margin:10px 0}
+.modal-overlay{align-items:center;padding:20px 14px}
+.modal{display:flex;flex-direction:column;max-height:calc(100vh - 40px);border-radius:14px;box-shadow:var(--shadow);margin:0}
+.modal form{display:flex;flex-direction:column;min-height:0;flex:1}
+.modal-body{overflow-y:auto;min-height:0}
+.modal-head,.modal-footer{flex-shrink:0}
+.modal-footer .btn-primary{min-width:150px}
+.sec{font-family:'IBM Plex Mono';font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--amber);border-bottom:1px solid var(--border);padding-bottom:4px;margin-top:6px}
+.chip-label{padding:7px 12px;cursor:pointer;transition:all .12s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--amber);outline:none}
+.imgslot{aspect-ratio:16/10}
+#fab{display:none}
+@media(max-width:640px){
+ #topbar{padding:10px 14px}.brand .tag{display:none}
+ #btnNew{display:none}
+ #fab{display:flex;position:fixed;right:16px;bottom:18px;z-index:60;width:56px;height:56px;border-radius:50%;font-size:28px;padding:0;box-shadow:0 6px 20px rgba(0,0,0,.55)}
+ #statsbar{padding:14px;grid-template-columns:1fr 1fr;gap:10px}
+ #cards .stat-card:nth-child(3){grid-column:span 2}
+ #filterbar{padding:0 14px 12px}#filterbar select{flex:1 1 40%}.dr{flex:1 1 100%}.dr input{flex:1}
+ #tabs{padding:0 14px 12px}#tabs button{flex:1;padding:9px 6px}
+ #entriesWrap,.ana,.cal{padding-left:14px;padding-right:14px;padding-bottom:100px}
+ .entry-card{flex-direction:column}
+ .card-actions{flex-direction:row;border-left:0;border-top:1px solid var(--border)}
+ .card-actions button{border-bottom:none;border-right:1px solid var(--border);padding:10px}.card-actions button:last-child{border-right:none}
+ .modal-overlay{align-items:flex-end;padding:0}
+ .modal{max-width:none;max-height:94vh;border-radius:18px 18px 0 0}
+ .field-row.px{grid-template-columns:1fr 1fr}
+ #toast{left:16px;right:16px;bottom:90px;text-align:center}
+ .cal-day{min-height:52px;padding:3px 4px;font-size:10px}
+}
+/* ===== TEMA GAME CERIA v3 ===== */
+:root{--bg:#EEF2FF;--panel:#fff;--panel-alt:#F5F3FF;--border:#DDD6F3;--text:#2B2250;--text-dim:#6F66A0;--text-faint:#A39CC9;--green:#2E9E00;--green-dim:#DDF7C4;--red:#E5383B;--red-dim:#FFE1E1;--amber:#FF9600;--amber-dim:#FFF0CC;--blue:#1CB0F6;--radius:16px;--shadow:0 8px 20px rgba(100,70,200,.18)}
+body,.btn,input,select,textarea{font-family:'Nunito','Inter',sans-serif}
+body{background:linear-gradient(180deg,#E4E9FF 0,#F6F0FF 55%,#FFF3E6 100%) fixed;color:var(--text);font-weight:600}
+input,select,textarea{color-scheme:light}
+.mono{font-family:'Nunito',sans-serif;font-variant-numeric:tabular-nums;font-weight:800}
+.stat-card .val,.card-head .pair,.sec,.modal-head h2,.brand .mark,.ana h3,#emptyState .big{font-family:'Nunito',sans-serif;font-weight:900}
+#topbar{background:linear-gradient(135deg,#7C4DFF,#1CB0F6);border-bottom:none;padding:12px 20px;padding-top:calc(12px + env(safe-area-inset-top));box-shadow:0 4px 0 rgba(80,50,180,.25)}
+.brand .mark{color:#fff;font-size:22px}.brand .mark::before{content:'🎮 ';font-size:1em}.brand .tag{color:rgba(255,255,255,.8);background:none;border:none}
+#streak{background:rgba(255,255,255,.25);color:#fff;font-weight:900;border-radius:999px;padding:6px 12px;font-size:14px;display:inline-flex;align-items:center}#streak:empty{display:none}
+.btn{background:#fff;border:2px solid var(--border);border-bottom-width:4px;border-radius:14px;font-weight:800;min-height:42px}
+.btn:active{transform:translateY(2px);border-bottom-width:2px}
+.btn-primary{background:#58CC02;border-color:#46A302;color:#fff}.btn-primary:hover{background:#61D80A}
+#topbar .btn{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4);color:#fff}
+#topbar .btn-primary{background:#58CC02;border-color:#46A302}
+#topbar .menu-pop .btn{background:none;border-color:transparent;color:var(--text)}
+#topbar .menu-pop .btn:hover{background:var(--panel-alt)}
+.menu-pop{background:#fff;border:2px solid var(--border);border-radius:18px}
+#cards .stat-card{background:#fff;border:2px solid var(--border);border-bottom-width:5px;border-radius:18px;padding:12px 14px}
+.stat-card .lbl{font-size:12.5px;font-weight:800;text-transform:none;letter-spacing:0;color:var(--text-dim)}
+#cards .stat-card:nth-child(1){background:#E3F5FF;border-color:#8AD3F7}
+#cards .stat-card:nth-child(2){background:#F0E6FF;border-color:#C9A8FF}
+#cards .stat-card:nth-child(3){background:#FFF0D6;border-color:#FFC15C}
+#cards .stat-card:nth-child(4){background:#FFE6F4;border-color:#FFA6D6}
+#cards .stat-card:nth-child(5){background:#DDF8F1;border-color:#7EDCC4}
+#cards .stat-card:nth-child(6){background:#FFF8CC;border-color:#FFDD55}
+#cards .stat-card:nth-child(7){background:#FFE6E6;border-color:#FF9C9C}
+#cards .stat-card.profit{background:#E3F9CF;border-color:#8EDB4D}
+#cards .stat-card.loss{background:#FFE3E3;border-color:#FF9B9B}
+#cards .stat-card:nth-child(1) .lbl::before{content:'📒 '}#cards .stat-card:nth-child(2) .lbl::before{content:'🏆 '}#cards .stat-card:nth-child(3) .lbl::before{content:'💰 '}#cards .stat-card:nth-child(4) .lbl::before{content:'⚖️ '}#cards .stat-card:nth-child(5) .lbl::before{content:'🎲 '}#cards .stat-card:nth-child(6) .lbl::before{content:'📐 '}#cards .stat-card:nth-child(7) .lbl::before{content:'📉 '}
+#sparkWrap{background:#fff;border:2px solid var(--border);border-bottom-width:5px;border-radius:18px}
+#sparkWrap .lbl{text-transform:none;font-weight:800;font-size:13px}#eqLbl::before{content:'📈 '}
+#filterbar input,#filterbar select,.field input[type=text],.field input[type=number],.field input[type=datetime-local],.field select,.field textarea{background:#fff;border:2px solid var(--border);border-bottom-width:4px;border-radius:14px;font-size:16px;font-weight:600;color:var(--text);min-height:44px;padding:9px 12px}
+.field textarea{min-height:84px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#7C4DFF;outline:none}
+#filterbar .reset-link{color:#7C4DFF;font-weight:800}
+#tabs button{background:#fff;border:2px solid var(--border);border-bottom-width:4px;color:var(--text-dim);font-weight:800;border-radius:999px}
+#tabs button i{font-style:normal;margin-right:6px}
+#tabs button.on{background:#7C4DFF;border-color:#5B35CC;color:#fff}
+#tabs button[data-v=ana].on{background:#1CB0F6;border-color:#0E8FCB;color:#fff}
+#tabs button[data-v=cal].on{background:#FF9600;border-color:#D97A00;color:#fff}
+.entry-card{background:#fff;border:2px solid var(--border);border-left-width:2px;border-bottom-width:5px;border-radius:20px}
+.entry-card[data-result=profit]{background:#F2FCE8;border-color:#9BE15D}
+.entry-card[data-result=loss]{background:#FFF0F0;border-color:#FFA8A8}
+.entry-card[data-result=be]{background:#FFFBE0;border-color:#FFD84D}
+.entry-card[data-result=open]{background:#EAF7FF;border-color:#90D4F7}
+.card-main{position:relative;padding-right:56px}
+.card-main::after{position:absolute;right:12px;top:8px;font-size:28px}
+.entry-card[data-result=profit] .card-main::after{content:'🤑'}.entry-card[data-result=loss] .card-main::after{content:'😵'}.entry-card[data-result=be] .card-main::after{content:'😐'}.entry-card[data-result=open] .card-main::after{content:'⏳'}
+.card-head .pair{font-size:18px}
+.badge{border-radius:999px;padding:3px 10px;font-weight:900}
+.badge.buy,.badge.profit{background:#58CC02;color:#fff}.badge.sell,.badge.loss{background:#FF4B4B;color:#fff}
+.badge.be{background:#FFC800;color:#5A4500}.badge.open{background:#1CB0F6;color:#fff}
+.tag{background:#F0E6FF;color:#6A3FD6;border:none;font-weight:700}
+.tag.pos{background:#D5F5B8;color:#2E7D00}.tag.neg{background:#FFD6D6;color:#B3201F}
+.thumbs .th{border-radius:10px;border:2px solid var(--border)}
+.card-actions{border-left:2px solid rgba(0,0,0,.06)}.card-actions button{font-size:20px;min-width:50px;border-bottom:2px solid rgba(0,0,0,.06)}
+.card-actions button:hover{background:rgba(124,77,255,.1)}
+#emptyState{border:2.5px dashed #C9A8FF;border-radius:24px;background:rgba(255,255,255,.6)}#emptyState .big::before{content:'🦄';display:block;font-size:52px}
+.ana .box{background:#fff;border:2px solid var(--border);border-bottom-width:5px;border-radius:20px}
+.ana h3{font-size:15px}.ana .box:nth-child(4n+1) h3{color:#7C4DFF}.ana .box:nth-child(4n+2) h3{color:#0E8FCB}.ana .box:nth-child(4n+3) h3{color:#D97A00}.ana .box:nth-child(4n+4) h3{color:#D63C86}
+.ana th{font-weight:800}
+.cal-day{background:#fff;border:2px solid var(--border);border-radius:14px}
+.modal{background:#fff;border:3px solid var(--border);border-radius:28px;box-shadow:var(--shadow);overflow:hidden}
+.modal-head{background:linear-gradient(135deg,#7C4DFF,#1CB0F6);border-bottom:none;color:#fff}.modal-head h2{font-size:19px}
+.modal-close{color:#fff;font-size:30px;width:44px;height:44px}.modal-close:hover{color:#fff;opacity:.8}
+.modal-footer{background:#F8F5FF;border-top:2px solid var(--border)}
+.sec{font-size:14px;letter-spacing:0;text-transform:none;color:#7C4DFF;border-bottom:3px dotted #D9CCFF}
+.field label{font-size:13px;font-weight:800;color:var(--text-dim);text-transform:none;letter-spacing:0}
+.chip-label{background:#fff;border:2px solid var(--border);border-bottom-width:4px;border-radius:999px;font-weight:700;padding:8px 14px;color:var(--text-dim)}
+.chip-input:checked+.chip-label{background:#7C4DFF;border-color:#5B35CC;color:#fff}
+.chips>span:nth-child(4n+2) .chip-input:checked+.chip-label{background:#1CB0F6;border-color:#0E8FCB}
+.chips>span:nth-child(4n+3) .chip-input:checked+.chip-label{background:#FF9600;border-color:#D97A00}
+.chips>span:nth-child(4n+4) .chip-input:checked+.chip-label{background:#FF5FA8;border-color:#D63C86}
+.imgslot{border:2.5px dashed #C9A8FF;background:#F8F3FF;border-radius:18px}
+.imgslot .placeholder{color:#8F7BD6;font-weight:700}
+#toast{background:#2B2250;color:#fff;border:none;border-radius:16px;font-weight:700}
+#fab{background:#58CC02;border:none;border-bottom:5px solid #46A302;color:#fff}
+@media(max-width:640px){
+ #topbar{padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+ .btn{min-height:46px}
+ #fab{bottom:calc(92px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%}
+ #tabs{position:fixed;left:0;right:0;bottom:0;z-index:70;max-width:none;margin:0;background:#fff;border-top:2px solid var(--border);padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:6px;box-shadow:0 -6px 18px rgba(80,60,160,.15)}
+ #tabs button,#tabs button.on,#tabs button[data-v=ana].on,#tabs button[data-v=cal].on{border:none;border-radius:16px;padding:6px 4px;font-size:12px;display:flex;flex-direction:column;align-items:center;line-height:1.2;background:none;color:var(--text-dim)}
+ #tabs button i{font-size:24px;margin:0}
+ #tabs button.on{background:#EFE7FF;color:#5B35CC}
+ #tabs button[data-v=ana].on{background:#DDF3FF;color:#0B7BB5}
+ #tabs button[data-v=cal].on{background:#FFEBCC;color:#B35F00}
+ #entriesWrap,.ana,.cal{padding-bottom:140px}
+ #toast{bottom:160px}
+ .modal{border-radius:28px 28px 0 0}
+}
+/* ===== TEMA MARIO ===== */
+body.mario{--bg:#5C94FC;--panel:#fff;--panel-alt:#FFF3A3;--border:#000;--text:#111;--text-dim:#333;--text-faint:#666;--green:#0A7A0A;--green-dim:#BFF5B5;--red:#C4161C;--red-dim:#FFC9C6;--amber:#FBD000;--blue:#049CD8;--shadow:4px 4px 0 #000;color:#111;
+ background:radial-gradient(ellipse 70px 24px at 12% 9%,#fff 96%,transparent),radial-gradient(ellipse 50px 18px at 16% 11%,#fff 96%,transparent),radial-gradient(ellipse 80px 26px at 72% 6%,#fff 96%,transparent),radial-gradient(ellipse 56px 20px at 78% 8%,#fff 96%,transparent),#5C94FC;background-attachment:fixed}
+body.mario *{border-radius:0!important}
+body.mario::after{content:'';position:fixed;left:0;right:0;bottom:0;height:26px;z-index:-1;pointer-events:none;background:linear-gradient(#000 0 2px,transparent 2px) 0 0/100% 13px,linear-gradient(90deg,#000 0 2px,transparent 2px) 0 0/26px 100%,#C84C0C}
+body.mario .mono{font-family:'Press Start 2P',monospace;font-weight:400;font-size:.72em}
+body.mario .btn,body.mario .brand .mark,body.mario #tabs button,body.mario .badge,body.mario .chip-label,body.mario #toast,body.mario .sec,body.mario .field label,body.mario .modal-head h2,body.mario .ana h3,body.mario .stat-card .lbl,body.mario .stat-card .val,body.mario .card-head .pair,body.mario #emptyState .big,body.mario #streak{font-family:'Press Start 2P',monospace;font-weight:400}
+body.mario #topbar{background:#E52521;border-bottom:4px solid #000;box-shadow:none}
+body.mario .brand .mark{color:#fff;font-size:14px;text-shadow:2px 2px 0 #000}
+body.mario .brand .mark::before{content:'🍄 '}
+body.mario #streak{background:#FBD000;color:#000;border:3px solid #000;font-size:9px}
+body.mario .btn{background:#fff;color:#000;border:4px solid #000;box-shadow:0 4px 0 #000;font-size:9px;line-height:1.4}
+body.mario .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000;border-bottom-width:4px}
+body.mario .btn-primary{background:#43B047;color:#fff}
+body.mario #topbar .btn{background:#FBD000;color:#000;border-color:#000}
+body.mario #topbar .btn-primary{background:#43B047;color:#fff}
+body.mario #topbar .menu-pop .btn{background:#fff;color:#000;box-shadow:none;border-color:transparent}
+body.mario #topbar .menu-pop .btn:hover{background:#FFF3A3}
+body.mario .menu-pop{background:#fff;border:4px solid #000;box-shadow:4px 4px 0 #000}
+body.mario #fab{background:#FBD000;color:#000;border:4px solid #000;box-shadow:4px 4px 0 #000;font-size:24px}
+body.mario #cards .stat-card,body.mario #sparkWrap,body.mario .ana .box,body.mario .entry-card{border:4px solid #000;box-shadow:4px 4px 0 #000;color:#111}
+body.mario #cards .stat-card:nth-child(1){background:#FF8F8A}
+body.mario #cards .stat-card:nth-child(2){background:#FBD000}
+body.mario #cards .stat-card:nth-child(3){background:#FFE66B}
+body.mario #cards .stat-card:nth-child(4){background:#7FD0FF}
+body.mario #cards .stat-card:nth-child(5){background:#8DE08F}
+body.mario #cards .stat-card:nth-child(6){background:#FFB86B}
+body.mario #cards .stat-card:nth-child(7){background:#E0A06B}
+body.mario #cards .stat-card.profit{background:#6BE06F}
+body.mario #cards .stat-card.loss{background:#FF6B6B}
+body.mario #cards .stat-card:nth-child(1) .lbl::before{content:'🍄 '}body.mario #cards .stat-card:nth-child(2) .lbl::before{content:'⭐ '}body.mario #cards .stat-card:nth-child(3) .lbl::before{content:'🪙 '}body.mario #cards .stat-card:nth-child(4) .lbl::before{content:'❓ '}body.mario #cards .stat-card:nth-child(5) .lbl::before{content:'🏁 '}body.mario #cards .stat-card:nth-child(6) .lbl::before{content:'🎯 '}body.mario #cards .stat-card:nth-child(7) .lbl::before{content:'💣 '}
+body.mario .stat-card .lbl{font-size:8px;line-height:1.6;color:#000}
+body.mario .stat-card .val{font-size:13px;color:#000}
+body.mario #sparkWrap{background:#fff}
+body.mario #sparkWrap .lbl{font-size:9px;color:#000}
+body.mario #eqLbl::before{content:'🏔️ '}
+body.mario input,body.mario select,body.mario textarea{border:3px solid #000!important;background:#fff;color:#000;font-weight:700}
+body.mario input:focus,body.mario select:focus,body.mario textarea:focus{box-shadow:0 0 0 3px #FBD000!important}
+body.mario #filterbar .reset-link{color:#fff;text-shadow:1px 1px 0 #000}
+body.mario .dr{color:#000}
+body.mario #tabs button{background:#fff;color:#000;border:3px solid #000;box-shadow:0 3px 0 #000;font-size:10px}
+body.mario #tabs button[data-v=log].on{background:#E52521;color:#fff}
+body.mario #tabs button[data-v=ana].on{background:#049CD8;color:#fff}
+body.mario #tabs button[data-v=cal].on{background:#43B047;color:#fff}
+body.mario .entry-card[data-result=profit]{background:#D8F8C8}
+body.mario .entry-card[data-result=loss]{background:#FFD3CF}
+body.mario .entry-card[data-result=be]{background:#FFF1A8}
+body.mario .entry-card[data-result=open]{background:#CDEBFF}
+body.mario .entry-card:hover{box-shadow:6px 6px 0 #000}
+body.mario .entry-card[data-result=profit] .card-main::after{content:'⭐'}body.mario .entry-card[data-result=loss] .card-main::after{content:'💀'}body.mario .entry-card[data-result=be] .card-main::after{content:'🍄'}body.mario .entry-card[data-result=open] .card-main::after{content:'❓'}
+body.mario .card-head .pair{font-size:12px}
+body.mario .badge{border:3px solid #000;font-size:8px;padding:4px 6px}
+body.mario .tag{background:#FBD000;color:#000;border:2px solid #000}
+body.mario .tag.pos{background:#6BE06F;color:#000}body.mario .tag.neg{background:#FF6B6B;color:#000}
+body.mario .thumbs .th{border:2px solid #000}
+body.mario .card-actions{border-left:4px solid #000}body.mario .card-actions button{border-bottom:3px solid #000}
+body.mario .ana h3{font-size:10px}
+body.mario .ana .box:nth-child(4n+1) h3{color:#E52521}body.mario .ana .box:nth-child(4n+2) h3{color:#049CD8}body.mario .ana .box:nth-child(4n+3) h3{color:#2A8A2E}body.mario .ana .box:nth-child(4n+4) h3{color:#8B4513}
+body.mario .cal-day{background:#fff;border:2px solid #000}
+body.mario #emptyState{border:4px dashed #000;background:#fff}
+body.mario #emptyState .big{font-size:12px;line-height:1.6}body.mario #emptyState .big::before{content:'❓'}
+body.mario .modal{background:#fff;border:4px solid #000;box-shadow:6px 6px 0 #000}
+body.mario .modal-head{background:#049CD8;border-bottom:4px solid #000}
+body.mario .modal-head h2{font-size:12px;color:#fff;text-shadow:2px 2px 0 #000}
+body.mario .modal-footer{background:#FFF3A3;border-top:4px solid #000}
+body.mario .sec{font-size:11px;color:#E52521;border-bottom:4px dashed #000;padding-bottom:8px}
+body.mario .field label{font-size:9px;line-height:1.5;color:#000}
+body.mario .chip-label{background:#fff;color:#000;border:3px solid #000;font-size:9px;line-height:1.4;padding:9px 12px}
+body.mario .chip-input:checked+.chip-label{background:#E52521;color:#fff}
+body.mario .chips>span:nth-child(4n+2) .chip-input:checked+.chip-label{background:#049CD8;color:#fff}
+body.mario .chips>span:nth-child(4n+3) .chip-input:checked+.chip-label{background:#FBD000;color:#000}
+body.mario .chips>span:nth-child(4n+4) .chip-input:checked+.chip-label{background:#43B047;color:#fff}
+body.mario .imgslot{border:3px dashed #000;background:#CDEBFF}
+body.mario .imgslot .placeholder{color:#000}
+body.mario #toast{background:#000;color:#FBD000;border:4px solid #fff;font-size:10px;line-height:1.6}
+@media(max-width:640px){
+ body.mario::after{display:none}
+ body.mario #tabs{background:#C84C0C;border-top:4px solid #000;box-shadow:none}
+ body.mario #tabs button{background:#E87A3A;color:#000;border:3px solid #000;box-shadow:none;font-size:8px}
+ body.mario #tabs button[data-v].on{background:#FBD000;color:#000}
+ body.mario .modal{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<header id="topbar">
+  <div class="brand"><span class="mark">TradeLog</span><span class="tag">jurnal trading pribadi</span></div>
+  <div class="topbar-actions">
+    <span id="streak"></span><button class="btn" id="btnTheme" title="Ganti tema" aria-label="Ganti tema">🎨</button><details class="menu"><summary class="btn">⋯ Data</summary><div class="menu-pop"><button class="btn" id="btnCsv">⬇ Export CSV</button><button class="btn" id="btnBackup">💾 Backup JSON</button><button class="btn" id="btnImport">📥 Import</button></div></details>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+    <button class="btn btn-primary" id="btnNew">+ Entry Baru</button>
+  </div>
+</header>
+
+<div id="statsbar">
+  <div id="cards"></div>
+  <div id="sparkWrap"><div class="lbl" id="eqLbl">Equity Curve</div><canvas id="eqCanvas" height="60"></canvas></div>
+</div>
+
+<div id="filterbar">
+  <input type="text" id="fPair" placeholder="Cari pair...">
+  <select id="fSession"><option value="">Semua Sesi</option></select>
+  <select id="fSetup"><option value="">Semua Setup</option></select>
+  <select id="fResult"><option value="">Semua Hasil</option><option value="profit">🟢 Profit</option><option value="loss">🔴 Loss</option><option value="be">😐 Breakeven</option><option value="open">⏳ Masih Berjalan</option></select>
+  <span class="dr"><input type="date" id="fFrom" title="Dari tanggal"> → <input type="date" id="fTo" title="Sampai tanggal"></span>
+  <button class="reset-link" id="btnResetFilter">Reset filter</button>
+</div>
+
+<div id="tabs"><button data-v="log" class="on"><i>📒</i>Jurnal</button><button data-v="ana"><i>📊</i>Analisis</button><button data-v="cal"><i>📅</i>Kalender</button></div>
+<main id="entriesWrap"></main>
+<div id="anaWrap" class="ana hide"></div>
+<div id="calWrap" class="cal hide"></div>
+
+<div class="modal-overlay" id="formOverlay"><div class="modal">
+  <div class="modal-head"><h2 id="formTitle">Entry Baru</h2><button class="modal-close" data-close>&times;</button></div>
+  <form id="entryForm"><div class="modal-body"><div class="sec">🎯 Info Trade</div><div style="font-size:13px;color:var(--text-dim);margin-top:-6px">💡 Semua kolom opsional. Isi seadanya, tetap bisa disimpan.</div>
+    <div class="field-row">
+      <div class="field"><label for="fdDatetime">Tanggal &amp; Waktu</label><input type="datetime-local" id="fdDatetime"></div>
+      <div class="field"><label for="fdPair">Pair / Instrumen</label><input type="text" id="fdPair" placeholder="cth. XAUUSD, BTCUSD"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="fdDirection">Arah</label><select id="fdDirection"><option value="">— pilih —</option><option value="buy">📈 Buy / Long</option><option value="sell">📉 Sell / Short</option></select></div>
+      <div class="field"><label for="fdSession">Sesi Trading</label><select id="fdSession"><option value="">— pilih —</option><option>Sydney</option><option>Tokyo (Asia)</option><option>London</option><option>New York</option><option>London–New York Overlap</option><option>Lainnya</option></select></div>
+    </div>
+    <div class="field"><label>Setup / Strategi <span style="text-transform:none;color:var(--text-faint)">(klik 2x untuk hapus dari daftar)</span></label><div class="chips" id="setupChips"></div>
+      <div class="chip-add"><input type="text" id="newSetup" placeholder="+ setup baru (Enter)"><button type="button" class="btn btn-sm" id="btn_setups">Tambah</button></div></div>
+    <div class="sec">💰 Harga &amp; Hasil</div><div class="field-row px">
+      <div class="field"><label for="fdEntry">Harga Entry</label><input type="number" step="any" id="fdEntry"></div>
+      <div class="field"><label for="fdSL">Stop Loss</label><input type="number" step="any" id="fdSL"></div>
+      <div class="field"><label for="fdTP">Take Profit</label><input type="number" step="any" id="fdTP"></div>
+      <div class="field"><label for="fdExit">Harga Exit</label><input type="number" step="any" id="fdExit"></div>
+    </div>
+    <div id="autoR" class="mono" style="font-size:12.5px;color:var(--amber);margin-top:-8px"></div>
+    <div class="field-row">
+      <div class="field"><label for="fdPnl">P&amp;L (nominal)</label><input type="number" step="any" id="fdPnl" placeholder="cth. 25.5 atau -10"></div>
+      <div class="field"><label for="fdLot">Lot / Size</label><input type="text" id="fdLot" placeholder="cth. 0.10 lot"></div>
+    </div>
+    <div class="sec">🧠 Evaluasi</div><div class="field-row">
+      <div class="field"><label for="fdResult">Hasil</label><select id="fdResult"><option value="">— belum ditentukan —</option><option value="profit">🟢 Profit</option><option value="loss">🔴 Loss</option><option value="be">😐 Breakeven</option><option value="open">⏳ Masih Berjalan</option></select></div>
+      <div class="field"><label for="fdRules">Sesuai Rules?</label><select id="fdRules"><option value="">— pilih —</option><option value="ya">Ya, sesuai plan</option><option value="tidak">Tidak, melanggar</option></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="fdEmotion">Psikologi / Emosi</label><select id="fdEmotion"><option value="">— pilih —</option><option>Tenang &amp; Disiplin</option><option>Ragu-ragu</option><option>FOMO</option><option>Serakah (Greedy)</option><option>Takut (Fear)</option><option>Balas Dendam (Revenge Trading)</option><option>Overconfident</option><option>Lainnya</option></select></div>
+      <div class="field"><label for="fdRR">Risk : Reward</label><input type="text" id="fdRR" placeholder="otomatis jika harga diisi"></div>
+    </div>
+    <div class="field"><label>Kesalahan</label><div class="chips" id="mistakeChips"></div>
+      <div class="chip-add"><input type="text" id="newMistake" placeholder="+ kesalahan baru (Enter)"><button type="button" class="btn btn-sm" id="btn_mistakes">Tambah</button></div></div>
+    <div class="sec">📸 Screenshot &amp; Catatan</div><div class="field"><label>Screenshot Chart</label><div class="imggrid">
+      <div class="imgslot" data-key="beforeLeft"><input type="file" accept="image/*"><div class="placeholder">+ Sebelum · Kiri</div><span class="slot-label" style="display:none">SEBELUM · KIRI</span></div>
+      <div class="imgslot" data-key="beforeRight"><input type="file" accept="image/*"><div class="placeholder">+ Sebelum · Kanan</div><span class="slot-label" style="display:none">SEBELUM · KANAN</span></div>
+      <div class="imgslot" data-key="afterLeft"><input type="file" accept="image/*"><div class="placeholder">+ Sesudah · Kiri</div><span class="slot-label" style="display:none">SESUDAH · KIRI</span></div>
+      <div class="imgslot" data-key="afterRight"><input type="file" accept="image/*"><div class="placeholder">+ Sesudah · Kanan</div><span class="slot-label" style="display:none">SESUDAH · KANAN</span></div>
+    </div></div>
+    <div class="field"><label for="fdNotes">Catatan (opsional)</label><textarea id="fdNotes" placeholder="Alasan entry, kondisi market, pelajaran, dll."></textarea></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn" data-close>Batal</button><button type="submit" class="btn btn-primary">Simpan Entry</button></div>
+  </form>
+</div></div>
+
+<div class="modal-overlay" id="detailOverlay"><div class="modal">
+  <div class="modal-head"><h2 id="detailTitle">Detail Entry</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body"><div class="imggrid" id="detailImages"></div><dl class="detail-grid" id="detailFields"></dl></div>
+  <div class="modal-footer"><button class="btn btn-danger" id="detailDelete">Hapus</button><button class="btn" id="detailEdit">Edit</button></div>
+</div></div>
+<div id="lightbox"><button class="lb-close" id="lbClose">&times;</button><img id="lbImg" alt=""></div>
+<div id="toast"></div>
+<button class="btn btn-primary" id="fab" aria-label="Entry baru">+</button>
+
+<script>
+const $=id=>document.getElementById(id);
+const IMG_KEYS=['beforeLeft','beforeRight','afterLeft','afterRight'];
+const IMG_LABELS={beforeLeft:'SEBELUM · KIRI',beforeRight:'SEBELUM · KANAN',afterLeft:'SESUDAH · KIRI',afterRight:'SESUDAH · KANAN'};
+const RL={profit:'Profit',loss:'Loss',be:'Breakeven',open:'Masih Berjalan'};
+const LISTS={
+  setups:{el:'setupChips',add:'newSetup',key:'tradelog_setups_v2',def:['Breakout','Order Block','Fair Value Gap (FVG)','Support / Resistance','Supply / Demand Zone','Liquidity Sweep','Trendline / Channel','Chart Pattern','Data Onchain','News / Fundamental']},
+  mistakes:{el:'mistakeChips',add:'newMistake',key:'tradelog_mistakes_v1',def:['Geser SL','Entry kepagian','Tidak ikut plan','Overlot','Revenge trade']}
+};
+let entries=[],editingId=null,currentImages={},view='log',calM=new Date();calM.setDate(1);
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(v);return isNaN(n)?null:n};
+const rn=x=>+(+x).toFixed(2);
+const fmt=(x,m)=>(x>0?'+':'')+rn(x)+(m==='r'?'R':'');
+const today=()=>new Date().toISOString().slice(0,10);
+const nowLocal=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+function fmtDate(dt){if(!dt)return '—';const d=new Date(dt),p=n=>('0'+n).slice(-2);return ['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getDay()]+', '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800)}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+/* ---------- IndexedDB ---------- */
+let db;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('tradelog',1);r.onupgradeneeded=()=>r.result.createObjectStore('entries',{keyPath:'id'});r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
+const store=m=>db.transaction('entries',m).objectStore('entries');
+const rp=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbAll=()=>rp(store('readonly').getAll());
+const dbPut=e=>rp(store('readwrite').put(e));
+const dbDel=id=>rp(store('readwrite').delete(id));
+
+/* ---------- R / RR ---------- */
+function computeR(e){if([e.entry,e.sl,e.exit].some(v=>v==null)||e.entry===e.sl||(e.direction!=='buy'&&e.direction!=='sell'))return null;return rn((e.exit-e.entry)*(e.direction==='buy'?1:-1)/Math.abs(e.entry-e.sl))}
+function planRR(e){if([e.entry,e.sl,e.tp].some(v=>v==null)||e.entry===e.sl)return '';return '1:'+rn(Math.abs(e.tp-e.entry)/Math.abs(e.entry-e.sl))}
+function formVals(){return{direction:$('fdDirection').value,entry:num($('fdEntry').value),sl:num($('fdSL').value),tp:num($('fdTP').value),exit:num($('fdExit').value)}}
+function updAuto(){const v=formVals(),r=computeR(v),p=planRR(v);$('fdRR').placeholder=p||'otomatis jika harga diisi';$('autoR').textContent=(p?'Plan RR '+p:'')+(r!=null?(p?' · ':'')+'Hasil '+fmt(r,'r'):'')}
+['fdEntry','fdSL','fdTP','fdExit','fdDirection'].forEach(id=>$(id).addEventListener('input',updAuto));
+$('fdPnl').addEventListener('input',()=>{const p=num($('fdPnl').value);if(p!==null)$('fdResult').value=p>0?'profit':p<0?'loss':'be'});
+
+/* ---------- editable lists (setup / kesalahan) ---------- */
+function loadLists(){for(const k in LISTS){const L=LISTS[k];let a;try{a=JSON.parse(localStorage.getItem(L.key))}catch(e){}L.items=Array.isArray(a)?a:L.def.slice();entries.forEach(e=>(e[k]||[]).forEach(s=>{if(!L.items.includes(s))L.items.push(s)}))}}
+function saveList(k){try{localStorage.setItem(LISTS[k].key,JSON.stringify(LISTS[k].items))}catch(e){}}
+const getSel=k=>[...document.querySelectorAll('#'+LISTS[k].el+' input:checked')].map(i=>i.value);
+function renderChips(k,sel){const L=LISTS[k],w=$(L.el);w.innerHTML='';L.items.forEach((o,i)=>{const s=document.createElement('span');s.style.position='relative';
+  s.innerHTML=`<input type="checkbox" class="chip-input" id="${k}_${i}" value="${esc(o)}" ${sel.includes(o)?'checked':''}><label class="chip-label" for="${k}_${i}">${esc(o)}</label>`;
+  s.querySelector('label').addEventListener('dblclick',ev=>{ev.preventDefault();if(confirm('Hapus “'+o+'” dari daftar pilihan?')){const cur=getSel(k).filter(x=>x!==o);L.items.splice(L.items.indexOf(o),1);saveList(k);renderChips(k,cur)}});
+  w.appendChild(s)})}
+for(const k in LISTS){const inp=$(LISTS[k].add);const add=()=>{const v=inp.value.trim();if(!v)return;const cur=getSel(k);if(!LISTS[k].items.includes(v))LISTS[k].items.push(v);cur.push(v);saveList(k);renderChips(k,cur);inp.value=''};$('btn_'+k).onclick=add;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}}
+
+/* ---------- gambar ---------- */
+function compressImage(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1000/img.width),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.72))};img.onerror=rej;img.src=e.target.result};r.onerror=rej;r.readAsDataURL(file)})}
+function renderImgSlot(key){const slot=document.querySelector('.imgslot[data-key="'+key+'"]');slot.querySelectorAll('img,.rm').forEach(n=>n.remove());const ph=slot.querySelector('.placeholder'),lb=slot.querySelector('.slot-label');
+  if(currentImages[key]){ph.style.display='none';lb.style.display='block';const img=document.createElement('img');img.src=currentImages[key];slot.appendChild(img);const rm=document.createElement('button');rm.type='button';rm.className='rm';rm.textContent='×';rm.onclick=e=>{e.preventDefault();e.stopPropagation();delete currentImages[key];renderImgSlot(key)};slot.appendChild(rm)}else{ph.style.display='block';lb.style.display='none'}}
+document.querySelectorAll('.imgslot input[type=file]').forEach(inp=>inp.addEventListener('change',()=>{const key=inp.closest('.imgslot').dataset.key;if(inp.files&&inp.files[0])compressImage(inp.files[0]).then(d=>{currentImages[key]=d;renderImgSlot(key)}).catch(()=>toast('Gagal memuat gambar.'));inp.value=''}));
+
+/* ---------- form ---------- */
+const formOverlay=$('formOverlay'),detailOverlay=$('detailOverlay');
+function openForm(e){editingId=e?e.id:null;$('formTitle').textContent=e?'Edit Entry':'Entry Baru';currentImages=e?Object.assign({},e.images):{};
+  const set=(id,v)=>$(id).value=v==null?'':v;
+  set('fdDatetime',e?e.datetime:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16));
+  set('fdPair',e&&e.pair);set('fdDirection',e&&e.direction);set('fdSession',e&&e.session);set('fdResult',e&&e.result);set('fdEmotion',e&&e.emotion);
+  set('fdEntry',e&&e.entry);set('fdSL',e&&e.sl);set('fdTP',e&&e.tp);set('fdExit',e&&e.exit);set('fdPnl',e&&e.pnl);set('fdLot',e&&e.lot);set('fdRules',e&&e.rules);set('fdRR',e&&e.rr);set('fdNotes',e&&e.notes);
+  renderChips('setups',e&&e.setups||[]);renderChips('mistakes',e&&e.mistakes||[]);IMG_KEYS.forEach(renderImgSlot);updAuto();formOverlay.classList.add('show')}
+const closeForm=()=>{formOverlay.classList.remove('show');$('entryForm').reset()};
+$('btnNew').onclick=$('fab').onclick=()=>openForm(null);
+document.addEventListener('click',e=>{const m=document.querySelector('details.menu');if(m.open&&(!m.contains(e.target)||e.target.closest('.menu-pop .btn')))m.open=false});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{formOverlay.classList.remove('show');detailOverlay.classList.remove('show')});
+formOverlay.addEventListener('click',e=>{if(e.target===formOverlay)closeForm()});
+detailOverlay.addEventListener('click',e=>{if(e.target===detailOverlay)detailOverlay.classList.remove('show')});
+
+$('entryForm').addEventListener('submit',async ev=>{ev.preventDefault();const f=id=>$(id).value.trim(),v=formVals();
+  const d=Object.assign({id:editingId||(Date.now().toString(36)+Math.random().toString(36).slice(2,7)),datetime:f('fdDatetime')||nowLocal(),pair:f('fdPair').toUpperCase(),session:f('fdSession'),setups:getSel('setups'),result:f('fdResult'),emotion:f('fdEmotion'),pnl:num(f('fdPnl')),lot:f('fdLot'),rules:f('fdRules'),mistakes:getSel('mistakes'),notes:f('fdNotes'),images:Object.assign({},currentImages)},v);
+  d.r=computeR(d);d.rr=f('fdRR')||planRR(d);
+  try{await dbPut(d)}catch(e){return toast('Gagal menyimpan ke database.')}
+  const i=entries.findIndex(x=>x.id===editingId);if(i>-1)entries[i]=d;else entries.unshift(d);
+  loadLists();popFilters();renderAll();closeForm();toast(window._th==='mario'?(d.result==='profit'?'🪙 Coin! Profit tersimpan!':d.result==='loss'?'💥 Kena musuh! Loss dicatat, coba lagi!':'🏁 Level tersimpan!'):d.result==='profit'?'🎉 Mantap! Profit tersimpan!':d.result==='loss'?'💪 Loss dicatat, belajar dari sini!':'✅ Entry tersimpan!')});
+
+/* ---------- detail + hapus ---------- */
+function openDetail(e){$('detailTitle').textContent=(e.pair||'Entry')+' — '+fmtDate(e.datetime);window._did=e.id;const w=$('detailImages');w.innerHTML='';
+  IMG_KEYS.forEach(k=>{const b=document.createElement('div');b.className='imgslot';if(e.images&&e.images[k]){b.innerHTML=`<img src="${e.images[k]}" style="cursor:zoom-in"><span class="slot-label" style="display:block">${IMG_LABELS[k]}</span>`;b.querySelector('img').onclick=()=>{$('lbImg').src=e.images[k];$('lightbox').classList.add('show')}}else b.innerHTML=`<div class="placeholder">Tidak ada gambar<br>${IMG_LABELS[k]}</div>`;w.appendChild(b)});
+  const j=a=>a&&a.length?a.join(', '):'—',n=v=>v==null?'—':v;
+  const F=[['Pair',e.pair||'—'],['Arah',e.direction==='buy'?'Buy / Long':e.direction==='sell'?'Sell / Short':'—'],['Sesi',e.session||'—'],['Hasil',RL[e.result]||'—'],['Entry',n(e.entry)],['Stop Loss',n(e.sl)],['Take Profit',n(e.tp)],['Exit',n(e.exit)],['P&L',n(e.pnl)],['R hasil',e.r==null?'—':fmt(e.r,'r')],['R:R',e.rr||'—'],['Lot / Size',e.lot||'—'],['Sesuai rules',e.rules==='ya'?'Ya':e.rules==='tidak'?'Tidak':'—'],['Psikologi',e.emotion||'—'],['Setup',j(e.setups)],['Kesalahan',j(e.mistakes)]];
+  $('detailFields').innerHTML=F.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')+(e.notes?`<dt style="grid-column:1/-1">Catatan</dt><dd style="grid-column:1/-1;white-space:pre-wrap">${esc(e.notes)}</dd>`:'');
+  detailOverlay.classList.add('show')}
+async function delEntry(id){if(!confirm('Hapus entry ini? Tindakan tidak bisa dibatalkan.'))return;try{await dbDel(id)}catch(e){return toast('Gagal menghapus.')}entries=entries.filter(x=>x.id!==id);popFilters();renderAll();detailOverlay.classList.remove('show');toast('Entry dihapus.')}
+$('detailEdit').onclick=()=>{const e=entries.find(x=>x.id===window._did);detailOverlay.classList.remove('show');openForm(e)};
+$('detailDelete').onclick=()=>delEntry(window._did);
+$('lbClose').onclick=()=>$('lightbox').classList.remove('show');
+$('lightbox').onclick=e=>{if(e.target===$('lightbox'))$('lightbox').classList.remove('show')};
+
+/* ---------- filter ---------- */
+function popFilters(){const keep=(id,arr,lbl)=>{const s=$(id),c=s.value;s.innerHTML=`<option value="">${lbl}</option>`+arr.map(x=>`<option>${esc(x)}</option>`).join('');s.value=c};
+  keep('fSession',[...new Set(entries.map(e=>e.session))].filter(Boolean),'Semua Sesi');keep('fSetup',[...new Set(entries.flatMap(e=>e.setups||[]))],'Semua Setup')}
+function getFiltered(skipDates){const q=$('fPair').value.trim().toUpperCase(),s=$('fSession').value,u=$('fSetup').value,r=$('fResult').value,a=$('fFrom').value,b=$('fTo').value;
+  return entries.filter(e=>{if(q&&e.pair.indexOf(q)<0)return false;if(s&&e.session!==s)return false;if(u&&!(e.setups||[]).includes(u))return false;if(r&&e.result!==r)return false;
+    if(!skipDates){const d=e.datetime.slice(0,10);if(a&&d<a)return false;if(b&&d>b)return false}return true}).sort((x,y)=>new Date(y.datetime)-new Date(x.datetime))}
+['fPair','fSession','fSetup','fResult','fFrom','fTo'].forEach(id=>{$(id).addEventListener('input',renderAll);$(id).addEventListener('change',renderAll)});
+$('btnResetFilter').onclick=()=>{['fPair','fSession','fSetup','fResult','fFrom','fTo'].forEach(id=>$(id).value='');renderAll()};
+
+/* ---------- statistik ---------- */
+const mode=l=>l.some(e=>num(e.pnl)!==null)?'pnl':l.some(e=>e.r!=null)?'r':'cnt';
+const val=(e,m)=>m==='pnl'?(num(e.pnl)||0):m==='r'?(e.r==null?0:e.r):(e.result==='profit'?1:e.result==='loss'?-1:0);
+function calc(list){const cl=list.filter(e=>e.result!=='open').sort((a,b)=>new Date(a.datetime)-new Date(b.datetime)),m=mode(cl),v=cl.map(e=>val(e,m));
+  const w=cl.filter(e=>e.result==='profit').length,l=cl.filter(e=>e.result==='loss').length,gp=v.filter(x=>x>0).reduce((a,b)=>a+b,0),gl=-v.filter(x=>x<0).reduce((a,b)=>a+b,0);
+  let c=0,pk=0,dd=0;const pts=[0];v.forEach(x=>{c+=x;pts.push(c);pk=Math.max(pk,c);dd=Math.max(dd,pk-c)});
+  const rs=cl.filter(e=>e.r!=null);
+  return{m,n:list.length,wr:w+l?Math.round(w/(w+l)*100):0,net:c,pf:gl?gp/gl:(gp?Infinity:0),exp:cl.length?c/cl.length:0,avgR:rs.length?rs.reduce((a,e)=>a+e.r,0)/rs.length:null,dd,pts}}
+function drawEq(p){const c=$('eqCanvas');c.width=c.clientWidth||400;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(p.length<2)return;
+  const mn=Math.min(0,...p),mx=Math.max(0,...p),r=(mx-mn)||1,Y=v=>c.height-4-((v-mn)/r)*(c.height-8);
+  x.strokeStyle='#D8D4EA';x.setLineDash([4,4]);x.beginPath();x.moveTo(0,Y(0));x.lineTo(c.width,Y(0));x.stroke();x.setLineDash([]);
+  x.strokeStyle=window._th==='mario'?'#E52521':'#7C4DFF';x.lineWidth=1.8;x.beginPath();p.forEach((v,i)=>{const X=i/(p.length-1)*(c.width-4)+2;i?x.lineTo(X,Y(v)):x.moveTo(X,Y(v))});x.stroke()}
+
+/* ---------- render ---------- */
+function card(e){const th=IMG_KEYS.map(k=>e.images&&e.images[k]?`<div class="th"><img src="${e.images[k]}"></div>`:'<div class="th empty">·</div>').join(''),st=e.setups||[],p=num(e.pnl);
+  const tags=st.slice(0,3).map(s=>`<span class="tag">${esc(s)}</span>`).join('')+(st.length>3?`<span class="tag">+${st.length-3}</span>`:'');
+  const note=e.notes?esc(e.notes.slice(0,90))+(e.notes.length>90?'…':''):e.emotion?`<em>${esc(e.emotion)}</em>`:'<span style="color:var(--text-faint)">Tidak ada catatan</span>';
+  return `<div class="entry-card" data-result="${e.result}" data-id="${e.id}"><div class="card-main"><div class="card-head">${e.direction?`<span class="badge ${e.direction==='buy'?'buy':'sell'}">${e.direction==='buy'?'BUY':'SELL'}</span>`:''}<span class="pair">${esc(e.pair)||'(tanpa pair)'}</span><span class="date">${fmtDate(e.datetime)}</span>${e.result?`<span class="badge ${e.result}">${RL[e.result]||e.result}</span>`:''}${p!==null?`<span class="tag mono ${p>0?'pos':p<0?'neg':''}">${p>0?'+':''}${p}</span>`:''}${e.r!=null?`<span class="tag mono">${fmt(e.r,'r')}</span>`:e.rr?`<span class="tag mono">RR ${esc(e.rr)}</span>`:''}${e.rules==='tidak'?'<span class="tag neg">⚠ langgar rules</span>':''}</div><div class="card-tags">${e.session?`<span class="tag">${esc(e.session)}</span>`:''}${tags}</div><div class="card-body"><div class="thumbs">${th}</div><div class="notes-preview">${note}</div></div></div><div class="card-actions"><button data-act="view" title="Lihat">👁</button><button data-act="edit" title="Edit">✎</button><button data-act="del" title="Hapus">🗑</button></div></div>`}
+$('entriesWrap').addEventListener('click',ev=>{const b=ev.target.closest('button[data-act]');if(!b){const c=ev.target.closest('.entry-card');if(c)openDetail(entries.find(x=>x.id===c.dataset.id));return}const id=b.closest('.entry-card').dataset.id,e=entries.find(x=>x.id===id);({view:()=>openDetail(e),edit:()=>openForm(e),del:()=>delEntry(id)})[b.dataset.act]()});
+
+function renderAna(list){const cl=list.filter(e=>e.result!=='open'),m=mode(cl);
+  const G=[['Setup',e=>e.setups||[]],['Sesi',e=>[e.session||'—']],['Psikologi',e=>[e.emotion||'—']],['Sesuai Rules',e=>[e.rules==='ya'?'Ya':e.rules==='tidak'?'Tidak':'—']],['Kesalahan',e=>e.mistakes||[]],['Pair',e=>[e.pair||'—']],['Arah',e=>[e.direction==='buy'?'Buy':e.direction==='sell'?'Sell':'—']]];
+  $('anaWrap').innerHTML=cl.length?G.map(([t,f])=>{const g={};cl.forEach(e=>{const ks=f(e);(ks.length?ks:['—']).forEach(k=>(g[k]=g[k]||[]).push(e))});
+    const rows=Object.entries(g).map(([k,a])=>{const w=a.filter(e=>e.result==='profit').length,l=a.filter(e=>e.result==='loss').length;return{k,n:a.length,wr:w+l?Math.round(w/(w+l)*100):0,t:a.reduce((s,e)=>s+val(e,m),0)}}).sort((a,b)=>b.t-a.t);
+    return `<div class="box"><h3>${t}</h3><table><tr><th>Kategori</th><th>Trade</th><th>Win%</th><th>Total</th></tr>${rows.map(r=>`<tr class="${r.n<5?'low':''}"><td>${esc(r.k)}</td><td class="mono">${r.n}</td><td class="mono">${r.wr}%</td><td class="mono ${r.t>0?'pos':r.t<0?'neg':''}">${fmt(r.t,m)}</td></tr>`).join('')}</table></div>`}).join('')+'<div style="grid-column:1/-1;font-size:12px;color:var(--text-faint)">Baris pudar = kurang dari 5 trade, sampelnya belum cukup dipercaya.</div>'
+    :'<div id="emptyState" style="grid-column:1/-1"><div class="big">Belum ada data untuk dianalisis.</div></div>'}
+
+function renderCal(list){const y=calM.getFullYear(),mo=calM.getMonth(),cl=list.filter(e=>e.result!=='open'),m=mode(cl),day={};
+  cl.forEach(e=>{const o=day[e.datetime.slice(0,10)]=day[e.datetime.slice(0,10)]||{n:0,t:0};o.n++;o.t+=val(e,m)});
+  const mx=Math.max(1e-9,...Object.values(day).map(o=>Math.abs(o.t))),first=new Date(y,mo,1).getDay(),dim=new Date(y,mo+1,0).getDate();
+  let h=`<div class="cal-nav"><button class="btn btn-sm" id="calPrev">‹</button><b class="mono">${calM.toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</b><button class="btn btn-sm" id="calNext">›</button></div><div class="cal-grid">`+['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let i=0;i<first;i++)h+='<div></div>';
+  for(let d=1;d<=dim;d++){const k=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),o=day[k],bg=o?`background:rgba(${o.t>=0?'34,197,139':'240,85,90'},${.15+.55*Math.abs(o.t)/mx})`:'';
+    h+=`<div class="cal-day" data-d="${k}" style="${bg}"><span class="d">${d}</span>${o?`<div class="mono">${fmt(o.t,m)}</div><div class="d">${o.n} trade</div>`:''}</div>`}
+  $('calWrap').innerHTML=h+'</div>'}
+$('calWrap').addEventListener('click',e=>{if(e.target.id==='calPrev'||e.target.id==='calNext'){calM.setMonth(calM.getMonth()+(e.target.id==='calNext'?1:-1));return renderAll()}
+  const d=e.target.closest('.cal-day');if(d){$('fFrom').value=$('fTo').value=d.dataset.d;setView('log')}});
+function setView(v){view=v;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('entriesWrap').classList.toggle('hide',v!=='log');$('anaWrap').classList.toggle('hide',v!=='ana');$('calWrap').classList.toggle('hide',v!=='cal');renderAll()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
+
+function streak(){const ds=new Set(entries.map(e=>e.datetime.slice(0,10))),k=x=>new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10);let n=0,d=new Date();if(!ds.has(k(d)))d.setDate(d.getDate()-1);while(ds.has(k(d))){n++;d.setDate(d.getDate()-1)}return n}
+function renderAll(){const sk=streak();$('streak').textContent=sk?'🔥 '+sk+' hari':'';const list=getFiltered(),s=calc(list),sg=x=>x>0?'profit':x<0?'loss':'',u=s.m==='r'?'R':'';
+  $('cards').innerHTML=[['Total Trade',s.n,''],['Win Rate',s.wr+'%',''],[s.m==='pnl'?'Net P&L':s.m==='r'?'Net R':'Net (W−L)',fmt(s.net,s.m),sg(s.net)],['Profit Factor',s.pf===Infinity?'∞':rn(s.pf),''],['Expectancy',fmt(s.exp,s.m),sg(s.exp)],['Avg R',s.avgR==null?'—':rn(s.avgR)+'R',''],['Max Drawdown',rn(s.dd)+u,s.dd>0?'loss':'']]
+    .map(c=>`<div class="stat-card ${c[2]}"><div class="val mono">${c[1]}</div><div class="lbl">${c[0]}</div></div>`).join('');
+  $('eqLbl').textContent='Equity Curve ('+(s.m==='pnl'?'P&L':s.m==='r'?'R':'win/loss')+')';
+  if(view==='log'){drawEq(s.pts);$('entriesWrap').innerHTML=list.length?list.map(card).join(''):'<div id="emptyState"><div class="big">Belum ada jurnal yang cocok.</div><div>Tambah entry baru atau ubah filter di atas.</div></div>'}
+  else drawEq(s.pts);
+  if(view==='ana')renderAna(list);
+  if(view==='cal')renderCal(getFiltered(true))}
+
+/* ---------- export / backup / import ---------- */
+$('btnCsv').onclick=()=>{const l=getFiltered().reverse();if(!l.length)return toast('Tidak ada data untuk diexport.');
+  const H=['Tanggal','Pair','Arah','Sesi','Setup','Hasil','Entry','SL','TP','Exit','P&L','R','R:R','Lot','Sesuai rules','Kesalahan','Psikologi','Catatan'],q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const rows=l.map(e=>[e.datetime,e.pair,e.direction,e.session,(e.setups||[]).join('; '),RL[e.result],e.entry,e.sl,e.tp,e.exit,e.pnl,e.r,e.rr,e.lot,e.rules,(e.mistakes||[]).join('; '),e.emotion,e.notes].map(q).join(','));
+  download('tradelog-'+today()+'.csv','\ufeff'+[H.map(q).join(',')].concat(rows).join('\n'),'text/csv;charset=utf-8');toast('CSV diunduh.')};
+$('btnBackup').onclick=()=>{download('tradelog-backup-'+today()+'.json',JSON.stringify(entries),'application/json');toast('Backup JSON diunduh.')};
+$('btnImport').onclick=()=>$('importFile').click();
+$('importFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=async ev=>{try{const arr=JSON.parse(ev.target.result);if(!Array.isArray(arr))throw 0;const ids=new Set(entries.map(x=>x.id));let add=0,skip=0;
+    for(const it of arr){if(!it||typeof it!=='object')continue;it.pair=it.pair||'';it.datetime=it.datetime||nowLocal();if(it.id&&ids.has(it.id)){skip++;continue}if(!it.id)it.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);ids.add(it.id);await dbPut(it);entries.push(it);add++}
+    loadLists();popFilters();renderAll();toast('Import: '+add+' baru, '+skip+' duplikat dilewati.')}catch(err){toast('Gagal import — file tidak valid.')}};
+  r.readAsText(f);e.target.value=''});
+
+/* ---------- tema ---------- */
+function setTheme(t){window._th=t;document.body.classList.toggle('mario',t==='mario');try{localStorage.setItem('tradelog_theme',t)}catch(e){}document.querySelector('meta[name=theme-color]').content=t==='mario'?'#E52521':'#7C4DFF'}
+$('btnTheme').onclick=()=>{const t=window._th==='mario'?'ceria':'mario';setTheme(t);renderAll();toast(t==='mario'?'🍄 Tema Mario aktif!':'🎮 Tema Ceria aktif!')};
+{let t='ceria';try{t=localStorage.getItem('tradelog_theme')||'ceria'}catch(e){}setTheme(t)}
+
+/* ---------- init ---------- */
+(async()=>{try{await idb()}catch(e){$('entriesWrap').innerHTML='<div id="emptyState"><div class="big">IndexedDB tidak tersedia.</div><div>Buka file ini di browser biasa (bukan mode private).</div></div>';return}
+  entries=await dbAll();
+  if(!entries.length){try{const old=JSON.parse(localStorage.getItem('tradelog_entries_v1')||'[]');if(old.length){for(const x of old)await dbPut(x);entries=old;toast('Migrasi '+old.length+' entry lama ke database baru.')}}catch(e){}}
+  loadLists();popFilters();renderAll()})();
+window.addEventListener('resize',()=>renderAll());
+</script>
+</body>
+</html>
